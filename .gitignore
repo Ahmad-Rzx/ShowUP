@@ -1,5 +1,14 @@
-# Local secrets and machine-specific files: never commit these
-config/database.php
+# Virtual environment
+venv/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Local database
+db.sqlite3
+
+# Local secrets
 .env
 
 # Editor / OS noise
@@ -7,6 +16,3 @@ config/database.php
 .idea/
 .DS_Store
 *.log
-
-# User uploads (if we add profile or event images later)
-public/assets/img/uploads/

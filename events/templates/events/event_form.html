@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if object %}Edit event{% else %}Host an event{% endif %}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>{% if object %}Edit event{% else %}Host an event{% endif %}</h1>
+    <p class="page-subtitle">
+      {% if object %}{{ object.title }}{% else %}Set the details now. You can edit or cancel it later.{% endif %}
+    </p>
+  </div>
+  {% if object %}
+    <a class="secondary-btn" href="{% url 'events:event_detail' object.pk %}">View event</a>
+  {% endif %}
+</header>
+
+<form id="event-form" class="form-card" method="post" novalidate>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+    <div class="auth-alert" role="alert">{{ form.non_field_errors.0 }}</div>
+  {% endif %}
+
+  <div class="form-grid">
+    <div class="field field-full">
+      <label for="{{ form.title.id_for_label }}">Event title</label>
+      {{ form.title }}
+      <p class="field-error" id="title-error">{{ form.title.errors.0 }}</p>
+    </div>
+
+    <div class="field">
+      <label for="{{ form.category.id_for_label }}">Category</label>
+      {{ form.category }}
+      <p class="field-error" id="category_id-error">{{ form.category.errors.0 }}</p>
+    </div>
+
+    <div class="field">
+      <label for="{{ form.capacity.id_for_label }}">Capacity <span class="optional">(optional)</span></label>
+      {{ form.capacity }}
+      <p class="field-hint" id="capacity-hint">Leave empty for unlimited seats.</p>
+      <p class="field-error" id="capacity-error">{{ form.capacity.errors.0 }}</p>
+    </div>
+
+    <fieldset class="fieldset field-full">
+      <legend>How will people attend?</legend>
+      <div class="mode-options">
+        {% for radio in form.event_mode %}
+          <label class="mode-option">
+            {{ radio.tag }}
+            <span>
+              <strong>{{ radio.choice_label }}</strong>
+              <span class="field-hint">
+                {% if radio.data.value == 'online' %}
+                  A meeting link, shared with confirmed attendees.
+                {% else %}
+                  A venue and a street address.
+                {% endif %}
+              </span>
+            </span>
+          </label>
+        {% endfor %}
+      </div>
+      <p class="field-error" id="event_mode-error">{{ form.event_mode.errors.0 }}</p>
+    </fieldset>
+
+    <div id="physical-fields" class="form-grid field-full" {% if form.event_mode.value == 'online' %}hidden{% endif %}>
+      <div class="field">
+        <label for="{{ form.venue_name.id_for_label }}">Venue name</label>
+        {{ form.venue_name }}
+        <p class="field-error" id="venue_name-error">{{ form.venue_name.errors.0 }}</p>
+      </div>
+
+      <div class="field">
+        <label for="{{ form.city.id_for_label }}">City <span class="optional">(optional)</span></label>
+        {{ form.city }}
+        <p class="field-error" id="city-error">{{ form.city.errors.0 }}</p>
+      </div>
+
+      <div class="field field-full">
+        <label for="{{ form.address.id_for_label }}">Street address</label>
+        {{ form.address }}
+        <p class="field-error" id="address-error">{{ form.address.errors.0 }}</p>
+      </div>
+    </div>
+
+    <div id="online-fields" class="field field-full" {% if form.event_mode.value != 'online' %}hidden{% endif %}>
+      <label for="{{ form.online_link.id_for_label }}">Meeting link</label>
+      {{ form.online_link }}
+      <p class="field-hint" id="online_link-hint">Only the host and confirmed attendees can see this link.</p>
+      <p class="field-error" id="online_link-error">{{ form.online_link.errors.0 }}</p>
+    </div>
+
+    <div class="field">
+      <label for="{{ form.start_datetime.id_for_label }}">Starts</label>
+      {{ form.start_datetime }}
+      <p class="field-error" id="start_datetime-error">{{ form.start_datetime.errors.0 }}</p>
+    </div>
+
+    <div class="field">
+      <label for="{{ form.end_datetime.id_for_label }}">Ends</label>
+      {{ form.end_datetime }}
+      <p class="field-error" id="end_datetime-error">{{ form.end_datetime.errors.0 }}</p>
+    </div>
+
+    <div class="field field-full">
+      <label for="{{ form.description.id_for_label }}">Description</label>
+      {{ form.description }}
+      <p class="field-hint" id="description-hint">What will happen, who it is for and what to bring.</p>
+      <p class="field-error" id="description-error">{{ form.description.errors.0 }}</p>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="primary-btn">{% if object %}Save changes{% else %}Publish event{% endif %}</button>
+    <a class="secondary-btn" href="{% if object %}{% url 'events:event_detail' object.pk %}{% else %}{% url 'events:home' %}{% endif %}">Cancel</a>
+  </div>
+</form>
+
+{% if object %}
+  <section class="form-card danger-zone" aria-labelledby="cancel-title">
+    <h2 id="cancel-title">Cancel this event</h2>
+    <p>Attendees will see the event marked as cancelled. This cannot be undone.</p>
+    <form method="post" action="{% url 'events:event_edit' object.pk %}"
+          data-confirm="Cancel this event? Attendees will see it as cancelled.">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="cancel">
+      <button type="submit" class="btn-danger">Cancel event</button>
+    </form>
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/event-form.js' %}"></script>
+{% if object %}<script src="{% static 'js/confirm-actions.js' %}"></script>{% endif %}
+{% endblock %}

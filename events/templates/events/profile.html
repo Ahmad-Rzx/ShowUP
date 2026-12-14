@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}My profile{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>{{ profile.full_name }}</h1>
+    <p class="page-subtitle">
+      {{ profile.email }}
+      {% if profile.city %}· {{ profile.city }}{% endif %}
+      · Member since {{ member_since }}
+    </p>
+  </div>
+  <div class="button-row">
+    <a class="secondary-btn" href="{% url 'events:host_dashboard' %}">Host dashboard</a>
+    <a class="primary-btn" href="{% url 'events:event_create' %}">Host an event</a>
+  </div>
+</header>
+
+<section class="summary-bar" aria-label="Your activity summary">
+  <div>
+    <span class="summary-label">Your reliability</span>
+    {% include 'partials/reliability_badge.html' with badge=reliability_badge %}
+  </div>
+  <div class="profile-stats">
+    <span><strong>{{ attended_events|length }}</strong> attended</span>
+    <span><strong>{{ hosted_events|length }}</strong> hosted</span>
+    <span>
+      {{ reliability.attended }} of
+      {{ reliability.confirmed }} confirmed events attended
+    </span>
+  </div>
+</section>
+
+{% if profile.bio %}
+  <section class="detail-card profile-about" aria-labelledby="about-title">
+    <h2 id="about-title">About</h2>
+    <p>{{ profile.bio|linebreaksbr }}</p>
+  </section>
+{% endif %}
+
+<div class="section-head">
+  <h2 class="section-title">Events you attended</h2>
+</div>
+
+{% if attended_events %}
+  <div class="table-wrap table-panel">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Event</th>
+          <th scope="col">Date</th>
+          <th scope="col">Hosted by</th>
+          <th scope="col">Checked in</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in attended_events %}
+          <tr>
+            <td>
+              <a href="{% url 'events:event_detail' item.event.pk %}">
+                {{ item.event.title }}
+              </a>
+              <div class="field-hint">{{ item.event.location }}</div>
+            </td>
+            <td>{{ item.event.when }}</td>
+            <td>{{ item.event.host.full_name }}</td>
+            <td>{{ item.checked_in_at|date:"D, j M Y, g:i A" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <p>You have not checked in to any events yet.</p>
+    <p><a class="primary-btn" href="{% url 'events:home' %}">Find an event to join</a></p>
+  </div>
+{% endif %}
+
+<div class="section-head">
+  <h2 class="section-title">Events you hosted</h2>
+  <a class="secondary-btn" href="{% url 'events:event_create' %}">Host an event</a>
+</div>
+
+{% if hosted_events %}
+  <div class="event-grid event-grid-fill">
+    {% for event in hosted_events %}
+      <article class="event-card">
+        <div class="badge-row">
+          <span class="event-badge">{{ event.category.name }}</span>
+          <span class="mode-badge mode-{{ event.event_mode }}">
+            {% if event.event_mode == 'online' %}Online{% else %}In person{% endif %}
+          </span>
+          {% if event.status == 'cancelled' %}
+            <span class="mode-badge mode-cancelled">Cancelled</span>
+          {% endif %}
+        </div>
+
+        <h3>
+          <a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a>
+        </h3>
+
+        <div class="event-meta">
+          <div class="event-meta-item">
+            <strong>Date</strong>
+            <span>{{ event.when }}</span>
+          </div>
+          <div class="event-meta-item">
+            <strong>Where</strong>
+            <span>{{ event.location }}</span>
+          </div>
+          <div class="event-meta-item">
+            <strong>Going</strong>
+            <span>{{ event.attendee_count }} people</span>
+          </div>
+        </div>
+
+        <div class="event-actions">
+          <a class="secondary-btn" href="{% url 'events:event_detail' event.pk %}">View</a>
+          {% if event.status != 'cancelled' %}
+            <a class="secondary-btn" href="{% url 'events:event_edit' event.pk %}">Edit</a>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <p>You have not hosted any events yet.</p>
+    <p><a class="primary-btn" href="{% url 'events:event_create' %}">Host your first event</a></p>
+  </div>
+{% endif %}
+{% endblock %}

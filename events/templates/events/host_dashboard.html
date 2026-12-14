@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Host dashboard{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Host dashboard</h1>
+    <p class="page-subtitle">Your events, check-in codes and attendee lists.</p>
+  </div>
+  <a class="primary-btn" href="{% url 'events:event_create' %}">Host an event</a>
+</header>
+
+<section class="summary-bar" aria-label="Your reliability summary">
+  <div>
+    <span class="summary-label">Your reliability</span>
+    {% include 'partials/reliability_badge.html' with badge=host_reliability_badge %}
+  </div>
+  <div class="field-hint">
+    {{ host_reliability.attended }} attended out of
+    {{ host_reliability.confirmed }} confirmed events.
+    New hosts need three confirmed events before a label is shown.
+  </div>
+</section>
+
+{% if host_events %}
+  {% for item in host_events %}
+    <article class="host-event">
+      <div class="host-event-head">
+        <div>
+          <div class="badge-row">
+            <span class="event-badge">{{ item.event.category.name }}</span>
+            <span class="mode-badge mode-{{ item.event.event_mode }}">
+              {% if item.event.event_mode == 'online' %}Online{% else %}In person{% endif %}
+            </span>
+            {% if item.event.status == 'cancelled' %}
+              <span class="mode-badge mode-cancelled">Cancelled</span>
+            {% endif %}
+          </div>
+
+          <h2>
+            <a href="{% url 'events:event_detail' item.event.pk %}">{{ item.event.title }}</a>
+          </h2>
+          <p class="field-hint">
+            {{ item.event.when }}
+            - {{ item.event.location }}
+          </p>
+        </div>
+
+        <div class="button-row">
+          <a class="secondary-btn" href="{% url 'events:event_detail' item.event.pk %}">View</a>
+          {% if item.event.status != 'cancelled' %}
+            <a class="primary-btn" href="{% url 'events:event_edit' item.event.pk %}">Edit</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="host-event-body">
+        <div class="host-event-stats">
+          <span><strong>{{ item.event.attendee_count }}</strong> RSVPs</span>
+          <span><strong>{{ item.event.confirmed_count }}</strong> confirmed</span>
+          <span><strong>{{ item.event.checked_in_count }}</strong> checked in</span>
+          <span class="checkin-code-wrap">
+            Check-in code:
+            <span class="checkin-code">{{ item.event.checkin_code }}</span>
+          </span>
+        </div>
+
+        {% if item.attendees %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Attendee</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Reliability</th>
+                  <th scope="col">RSVP</th>
+                  <th scope="col">Confirmed</th>
+                  <th scope="col">Checked in</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for attendee in item.attendees %}
+                  {% with registration=attendee.registration %}
+                    <tr>
+                      <td>
+                        <strong>{{ registration.user.full_name }}</strong><br>
+                        <span class="field-hint">{{ registration.user.email }}</span>
+                      </td>
+                      <td>
+                        <span class="status-pill status-{{ registration.status_class }}">
+                          {{ registration.status_label }}
+                        </span>
+                      </td>
+                      <td>{% include 'partials/reliability_badge.html' with badge=attendee.badge %}</td>
+                      <td>{{ registration.registered_at|date:"D, j M Y, g:i A" }}</td>
+                      <td>
+                        {% if registration.confirmed_at %}
+                          {{ registration.confirmed_at|date:"D, j M Y, g:i A" }}
+                        {% else %}
+                          -
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% if registration.checked_in_at %}
+                          {{ registration.checked_in_at|date:"D, j M Y, g:i A" }}
+                        {% else %}
+                          -
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endwith %}
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="empty-note">No one has RSVP'd to this event yet.</p>
+        {% endif %}
+      </div>
+    </article>
+  {% endfor %}
+{% else %}
+  <div class="empty-state">
+    <h2>No events yet</h2>
+    <p>When you host your first event, it will appear here with its attendee list.</p>
+    <p><a class="primary-btn" href="{% url 'events:event_create' %}">Host your first event</a></p>
+  </div>
+{% endif %}
+{% endblock %}

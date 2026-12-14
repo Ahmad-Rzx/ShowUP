@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ event.title }}{% endblock %}
+
+{% block content %}
+<header class="page-header detail-heading">
+  <div>
+    <div class="badge-row">
+      <span class="event-badge">{{ event.category.name }}</span>
+      <span class="mode-badge mode-{{ event.event_mode }}">
+        {% if event.event_mode == 'online' %}Online{% else %}In person{% endif %}
+      </span>
+      {% if is_cancelled %}
+        <span class="mode-badge mode-cancelled">Cancelled</span>
+      {% endif %}
+    </div>
+    <h1>{{ event.title }}</h1>
+    <p class="page-subtitle">Hosted by {{ event.host.full_name }}</p>
+  </div>
+
+  {% if is_host %}
+    <div class="button-row">
+      <a class="secondary-btn" href="{% url 'events:host_dashboard' %}">Host dashboard</a>
+      <a class="primary-btn" href="{% url 'events:event_edit' event.pk %}">Edit event</a>
+    </div>
+  {% endif %}
+</header>
+
+{% if is_cancelled %}
+  <div class="notice notice-danger" role="status">
+    This event was cancelled by the host.
+  </div>
+{% endif %}
+
+<div class="detail-layout">
+  <div class="detail-main">
+    <section class="detail-card" aria-labelledby="about-title">
+      <h2 id="about-title">About this event</h2>
+      <p class="detail-description">{{ event.description|linebreaksbr }}</p>
+    </section>
+
+    <section class="detail-card" aria-labelledby="when-where-title">
+      <h2 id="when-where-title">When and where</h2>
+
+      <dl class="detail-list">
+        <div>
+          <dt>Date and time</dt>
+          <dd>{{ event.when }}</dd>
+        </div>
+
+        {% if event.event_mode == 'physical' %}
+          <div>
+            <dt>Venue</dt>
+            <dd>{{ event.venue_name }}</dd>
+          </div>
+          <div>
+            <dt>Address</dt>
+            <dd>
+              {{ event.address }}
+              {% if event.city %}<br>{{ event.city }}{% endif %}
+            </dd>
+          </div>
+        {% else %}
+          <div>
+            <dt>Online</dt>
+            <dd>
+              {% if not is_cancelled and can_see_online_link %}
+                <a class="primary-btn" href="{{ event.online_link }}" target="_blank" rel="noopener">
+                  Join online
+                </a>
+                <p class="field-hint break-word">{{ event.online_link }}</p>
+              {% elif is_cancelled %}
+                <span class="field-hint">This event was cancelled.</span>
+              {% else %}
+                <span class="field-hint">
+                  The meeting link is shared with the host and with attendees who have confirmed.
+                </span>
+              {% endif %}
+            </dd>
+          </div>
+        {% endif %}
+      </dl>
+    </section>
+
+    {% if registration and registration.status == 'registered' and registration.confirmed_at %}
+      <section class="detail-card" aria-labelledby="checkin-title">
+        <h2 id="checkin-title">Check in</h2>
+
+        {% if is_checked_in %}
+          <div class="notice notice-success">
+            You checked in on {{ registration.checked_in_at|date:"D, j M Y, g:i A" }}.
+          </div>
+        {% elif is_cancelled %}
+          <div class="notice">Check-in is closed because the event was cancelled.</div>
+        {% elif checkin_is_open %}
+          <p>Enter the six-character code shown by the host.</p>
+          <form class="checkin-form" method="post" action="{% url 'events:checkin' event.pk %}">
+            {% csrf_token %}
+            <div class="field">
+              <label for="checkin_code">Check-in code</label>
+              <input class="checkin-code-input" type="text" id="checkin_code" name="checkin_code"
+                     maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            </div>
+            <button type="submit" class="primary-btn">Check in</button>
+          </form>
+          <p class="field-hint">
+            Open until {{ checkin_closes|date:"D, j M Y, g:i A" }}.
+          </p>
+        {% elif now < checkin_opens %}
+          <div class="notice">
+            Check-in opens on {{ checkin_opens|date:"D, j M Y, g:i A" }}.
+          </div>
+        {% else %}
+          <div class="notice">Check-in closed on {{ checkin_closes|date:"D, j M Y, g:i A" }}.</div>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    {% if registration and registration.status == 'registered' and not registration.confirmed_at and can_manage_rsvp %}
+      <section class="detail-card" aria-labelledby="confirm-title">
+        <h2 id="confirm-title">Confirm your attendance</h2>
+        <p>Confirm that you plan to attend. This also unlocks the online meeting link and check-in.</p>
+        <form method="post" action="{% url 'events:confirm' event.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="primary-btn">I'm still coming</button>
+        </form>
+      </section>
+    {% endif %}
+
+    {% if is_checked_in %}
+      <section class="detail-card" aria-labelledby="review-title">
+        <h2 id="review-title">Review this event</h2>
+        {% if review %}
+          <p>
+            Your rating:
+            <strong>{{ review.rating }} / 5</strong>
+          </p>
+          {% if review.comment %}
+            <p>{{ review.comment|linebreaksbr }}</p>
+          {% endif %}
+          <p class="field-hint">Submitted {{ review.created_at|date:"D, j M Y, g:i A" }}.</p>
+        {% else %}
+          <p>Thanks for attending. Share a rating and an optional comment.</p>
+          <form method="post" action="{% url 'events:review' event.pk %}">
+            {% csrf_token %}
+            <div class="field">
+              <label for="rating">Rating</label>
+              <select id="rating" name="rating" required>
+                <option value="">Choose a rating</option>
+                <option value="5">5 - Excellent</option>
+                <option value="4">4 - Good</option>
+                <option value="3">3 - Okay</option>
+                <option value="2">2 - Poor</option>
+                <option value="1">1 - Very poor</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="comment">Comment <span class="field-hint">(optional, up to 1000 characters)</span></label>
+              <textarea id="comment" name="comment" maxlength="1000"></textarea>
+            </div>
+            <button type="submit" class="primary-btn">Submit review</button>
+          </form>
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+
+  <aside class="detail-side">
+    <section class="side-card" aria-labelledby="attendance-title">
+      <h2 id="attendance-title">Attendance</h2>
+      <dl class="detail-list">
+        <div>
+          <dt>Going</dt>
+          <dd>{{ event.attendee_count }} people</dd>
+        </div>
+        <div>
+          <dt>Confirmed</dt>
+          <dd>{{ event.confirmed_count }} people</dd>
+        </div>
+        <div>
+          <dt>Capacity</dt>
+          <dd>{% if event.capacity %}{{ event.capacity }} seats{% else %}Unlimited{% endif %}</dd>
+        </div>
+      </dl>
+    </section>
+
+    {% if can_manage_rsvp %}
+      <section class="side-card" aria-labelledby="rsvp-title">
+        <h2 id="rsvp-title">Your RSVP</h2>
+        {% if registration %}
+          {% if registration.status == 'registered' or registration.status == 'waitlisted' %}
+            <p>
+              <span class="status-pill status-{{ registration.status_class }}">
+                {{ registration.status_label }}
+              </span>
+            </p>
+            {% if not registration.checked_in_at %}
+              <form method="post" action="{% url 'events:rsvp' event.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="cancel">
+                <button type="submit" class="secondary-btn">Cancel RSVP</button>
+              </form>
+            {% else %}
+              <p class="field-hint">You have checked in, so this RSVP can no longer be cancelled.</p>
+            {% endif %}
+          {% else %}
+            {% if registration.status == 'cancelled' %}
+              <p class="field-hint">Your previous RSVP was cancelled.</p>
+            {% endif %}
+            <form method="post" action="{% url 'events:rsvp' event.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="register">
+              <button type="submit" class="primary-btn">RSVP to this event</button>
+            </form>
+            {% if event.capacity %}
+              <p class="field-hint">
+                {{ event.attendee_count }} of {{ event.capacity }} seats taken.
+                If the event is full, you will be waitlisted.
+              </p>
+            {% endif %}
+          {% endif %}
+        {% else %}
+          <form method="post" action="{% url 'events:rsvp' event.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="register">
+            <button type="submit" class="primary-btn">RSVP to this event</button>
+          </form>
+          {% if event.capacity %}
+            <p class="field-hint">
+              {{ event.attendee_count }} of {{ event.capacity }} seats taken.
+              If the event is full, you will be waitlisted.
+            </p>
+          {% endif %}
+        {% endif %}
+      </section>
+    {% endif %}
+
+    {% if registration %}
+      <section class="side-card" aria-labelledby="registration-title">
+        <h2 id="registration-title">Your registration</h2>
+        <p>
+          <span class="status-pill status-{{ registration.status_class }}">
+            {{ registration.status_label }}
+          </span>
+        </p>
+
+        {% if registration.confirmed_at %}
+          <p class="field-hint">
+            Confirmed on {{ registration.confirmed_at|date:"D, j M Y, g:i A" }}.
+          </p>
+        {% endif %}
+
+        {% if registration.checked_in_at %}
+          <p class="field-hint">
+            Checked in on {{ registration.checked_in_at|date:"D, j M Y, g:i A" }}.
+          </p>
+        {% endif %}
+
+        {% if registration.status == 'cancelled' %}
+          <p class="field-hint">You cancelled this registration.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    {% if is_host %}
+      <section class="side-card" aria-labelledby="host-tools-title">
+        <h2 id="host-tools-title">Host tools</h2>
+        <p>Check-in code:</p>
+        <p><span class="checkin-code">{{ event.checkin_code }}</span></p>
+        <p class="field-hint">Share this code with attendees when they arrive.</p>
+
+        <p class="field-hint">
+          Your reliability:
+          {% include 'partials/reliability_badge.html' with badge=host_reliability_badge %}
+        </p>
+
+        <div class="button-row">
+          <a class="secondary-btn" href="{% url 'events:event_edit' event.pk %}">Edit</a>
+          <a class="secondary-btn" href="{% url 'events:host_dashboard' %}">Dashboard</a>
+        </div>
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

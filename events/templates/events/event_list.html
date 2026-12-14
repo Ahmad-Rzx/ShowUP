@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}Browse events{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Browse events</h1>
+    <p class="page-subtitle">Find your next in-person or online event.</p>
+  </div>
+  <a class="primary-btn" href="{% url 'events:event_create' %}">Host an event</a>
+</header>
+
+<form class="search-panel" method="get" action="{% url 'events:event_list' %}">
+  <div class="search-row">
+    <label class="search-input" for="q">
+      <span class="sr-only">Search events</span>
+      <input type="search" id="q" name="q" value="{{ search }}"
+             placeholder="Search events, descriptions or hosts" maxlength="200">
+    </label>
+
+    <label class="field" for="category_id">
+      <span>Category</span>
+      <select id="category_id" name="category_id">
+        <option value="0">All categories</option>
+        {% for category in categories %}
+          <option value="{{ category.pk }}" {% if selected_category == category.pk %}selected{% endif %}>
+            {{ category.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="field" for="mode">
+      <span>Event type</span>
+      <select id="mode" name="mode">
+        <option value="all" {% if mode == 'all' %}selected{% endif %}>All</option>
+        <option value="physical" {% if mode == 'physical' %}selected{% endif %}>Physical</option>
+        <option value="online" {% if mode == 'online' %}selected{% endif %}>Online</option>
+      </select>
+    </label>
+
+    <button type="submit" class="primary-btn">Search</button>
+    <a class="secondary-btn" href="{% url 'events:event_list' %}">Clear filters</a>
+  </div>
+</form>
+
+<div class="section-head">
+  <h2 class="section-title">Upcoming events</h2>
+  <p class="field-hint">{{ events|length }} event{{ events|length|pluralize }} found</p>
+</div>
+
+{% if events %}
+  <div class="event-grid">
+    {% for event in events %}
+      <article class="event-card">
+        <div class="badge-row">
+          <span class="event-badge">{{ event.category.name }}</span>
+          <span class="mode-badge mode-{{ event.event_mode }}">
+            {% if event.event_mode == 'online' %}Online{% else %}In person{% endif %}
+          </span>
+        </div>
+
+        <h3>
+          <a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a>
+        </h3>
+        <p class="field-hint">Hosted by {{ event.host.full_name }}</p>
+        <p>{{ event.excerpt }}</p>
+
+        <div class="event-meta">
+          <div class="event-meta-item">
+            <strong>Date</strong>
+            <span>{{ event.when }}</span>
+          </div>
+          <div class="event-meta-item">
+            <strong>Where</strong>
+            <span>{{ event.location }}</span>
+          </div>
+          <div class="event-meta-item">
+            <strong>Going</strong>
+            <span>{{ event.attendee_count }} people</span>
+          </div>
+        </div>
+
+        <div class="event-actions">
+          <a class="primary-btn" href="{% url 'events:event_detail' event.pk %}">View event</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h2>No events found</h2>
+    <p>Try changing your search or filters, or host an event of your own.</p>
+    <p><a class="primary-btn" href="{% url 'events:event_create' %}">Host an event</a></p>
+  </div>
+{% endif %}
+{% endblock %}

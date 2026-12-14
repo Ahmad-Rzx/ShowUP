@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block title %}Not allowed{% endblock %}
+
+{% block content %}
+<div class="empty-state error-state">
+  <h1>Not allowed</h1>
+  <p>{% if exception %}{{ exception }}{% else %}You do not have permission to do that.{% endif %}</p>
+  <p><a class="primary-btn" href="{% url 'events:home' %}">Back to home</a></p>
+</div>
+{% endblock %}

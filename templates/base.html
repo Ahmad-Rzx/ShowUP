@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ShowUp{% endblock %} | ShowUp</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a href="{% url 'events:home' %}" class="brand" aria-label="ShowUp home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>ShowUp</span>
+      </a>
+
+      <nav class="nav-menu" aria-label="Main navigation">
+        <a class="nav-link{% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'event_detail' %} is-active{% endif %}" href="{% url 'events:home' %}">Home</a>
+        <a class="nav-link{% if request.resolver_match.url_name == 'event_list' %} is-active{% endif %}" href="{% url 'events:event_list' %}">Browse events</a>
+        <a class="nav-link{% if request.resolver_match.url_name == 'my_events' %} is-active{% endif %}" href="{% url 'events:my_events' %}">My events</a>
+        <a class="nav-link{% if request.resolver_match.url_name == 'event_create' %} is-active{% endif %}" href="{% url 'events:event_create' %}">Host an event</a>
+        <a class="nav-link{% if request.resolver_match.url_name == 'host_dashboard' or request.resolver_match.url_name == 'event_edit' %} is-active{% endif %}" href="{% url 'events:host_dashboard' %}">Host dashboard</a>
+
+        {% if user.is_authenticated %}
+          <a class="nav-user{% if request.resolver_match.url_name == 'profile' %} is-active{% endif %}" href="{% url 'events:profile' %}" title="View your profile">{{ user.full_name }}</a>
+        {% endif %}
+
+        <form method="post" action="{% url 'accounts:logout' %}" class="logout-form">
+          {% csrf_token %}
+          <button type="submit" class="nav-logout">Log out</button>
+        </form>
+      </nav>
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="container flash-wrap">
+      {% for message in messages %}
+        <div class="flash flash-{{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main class="page-shell">
+    <div class="container">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>ShowUp - plan, show up, follow through.</p>
+    </div>
+  </footer>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

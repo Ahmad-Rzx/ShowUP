@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Hello, {{ user.full_name }}</h1>
+    <p class="page-subtitle">Find your next event and keep track of who is coming.</p>
+  </div>
+  <div class="button-row">
+    <a class="secondary-btn" href="{% url 'events:profile' %}">My profile</a>
+    <a class="secondary-btn" href="{% url 'events:host_dashboard' %}">Host dashboard</a>
+    <a class="primary-btn" href="{% url 'events:event_create' %}">Host an event</a>
+  </div>
+</header>
+
+<section class="summary-bar" aria-label="Your reliability summary">
+  <div>
+    <span class="summary-label">Your reliability</span>
+    {% include 'partials/reliability_badge.html' with badge=reliability_badge %}
+  </div>
+  <div class="field-hint">
+    {{ reliability.attended }} attended out of {{ reliability.confirmed }} confirmed events.
+  </div>
+</section>
+
+<div class="section-head">
+  <h2 class="section-title">Upcoming events you can join</h2>
+  <a class="secondary-btn" href="{% url 'events:event_list' %}">Browse all events</a>
+</div>
+
+{% if upcoming_events %}
+  <div class="event-grid">
+    {% for event in upcoming_events %}
+      <article class="event-card">
+        <div class="badge-row">
+          <span class="event-badge">{{ event.category.name }}</span>
+          <span class="mode-badge mode-{{ event.event_mode }}">
+            {% if event.event_mode == 'online' %}Online{% else %}In person{% endif %}
+          </span>
+        </div>
+
+        <h3>
+          <a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a>
+        </h3>
+        <p class="field-hint">Hosted by {{ event.host.full_name }}</p>
+        <p>{{ event.excerpt }}</p>
+
+        <div class="event-meta">
+          <div class="event-meta-item">
+            <strong>Date</strong>
+            <span>{{ event.when }}</span>
+          </div>
+          <div class="event-meta-item">
+            <strong>Where</strong>
+            <span>{{ event.location }}</span>
+          </div>
+          <div class="event-meta-item">
+            <strong>Going</strong>
+            <span>{{ event.attendee_count }} people</span>
+          </div>
+        </div>
+
+        <div class="event-actions">
+          <a class="primary-btn" href="{% url 'events:event_detail' event.pk %}">View event</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <p>There are no upcoming events to join right now.</p>
+    <p><a class="primary-btn" href="{% url 'events:event_create' %}">Host your own event</a></p>
+  </div>
+{% endif %}
+{% endblock %}

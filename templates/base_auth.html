@@ -1,0 +1,26 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ShowUp{% endblock %} | ShowUp</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/signup.css' %}">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="{% if message.tags == 'error' or message.tags == 'warning' %}auth-alert{% else %}status-message{% endif %}" role="{% if message.tags == 'error' or message.tags == 'warning' %}alert{% else %}status{% endif %}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}My events{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>My events</h1>
+    <p class="page-subtitle">Keep track of your RSVPs and event history.</p>
+  </div>
+  <a class="primary-btn" href="{% url 'events:event_list' %}">Browse events</a>
+</header>
+
+{% for section in sections %}
+  <section aria-labelledby="{{ section.id }}">
+    <div class="section-head">
+      <h2 class="section-title" id="{{ section.id }}">{{ section.title }}</h2>
+    </div>
+
+    {% if section.registrations %}
+      <div class="event-grid event-grid-fill">
+        {% for registration in section.registrations %}
+          {% with event=registration.event %}
+            <article class="event-card">
+              <div class="badge-row">
+                <span class="event-badge">{{ event.category.name }}</span>
+                <span class="mode-badge mode-{{ event.event_mode }}">
+                  {% if event.event_mode == 'online' %}Online{% else %}In person{% endif %}
+                </span>
+                {% if event.status == 'cancelled' %}
+                  <span class="mode-badge mode-cancelled">Event cancelled</span>
+                {% endif %}
+              </div>
+
+              <h3>
+                <a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a>
+              </h3>
+              <p class="field-hint">Hosted by {{ event.host.full_name }}</p>
+              <p>
+                <span class="status-pill status-{{ registration.status_class }}">
+                  {{ registration.status_label }}
+                </span>
+              </p>
+
+              <div class="event-meta">
+                <div class="event-meta-item">
+                  <strong>Date</strong>
+                  <span>{{ event.when }}</span>
+                </div>
+                <div class="event-meta-item">
+                  <strong>Where</strong>
+                  <span>{{ event.location }}</span>
+                </div>
+              </div>
+
+              <div class="event-actions">
+                <a class="secondary-btn" href="{% url 'events:event_detail' event.pk %}">View event</a>
+                {% if event.registration_open and event.status == 'published' %}
+                  {% if registration.status == 'registered' or registration.status == 'waitlisted' %}
+                    {% if not registration.checked_in_at %}
+                      <form method="post" action="{% url 'events:rsvp' event.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="cancel">
+                        <input type="hidden" name="return_to" value="my-events">
+                        <button type="submit" class="secondary-btn">Cancel RSVP</button>
+                      </form>
+                    {% endif %}
+                  {% else %}
+                    <form method="post" action="{% url 'events:rsvp' event.pk %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="register">
+                      <input type="hidden" name="return_to" value="my-events">
+                      <button type="submit" class="primary-btn">RSVP again</button>
+                    </form>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </article>
+          {% endwith %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        {% if section.id == 'upcoming-events' %}
+          <p>You do not have any upcoming RSVPs.</p>
+          <p><a class="primary-btn" href="{% url 'events:event_list' %}">Find an event</a></p>
+        {% else %}
+          <p>Your past event history will appear here.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endfor %}
+{% endblock %}

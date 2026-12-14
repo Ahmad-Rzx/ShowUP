@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block title %}Event cancelled{% endblock %}
+
+{% block content %}
+<div class="empty-state">
+  <h1>This event is cancelled</h1>
+  <p>A cancelled event can no longer be edited.</p>
+  <p><a class="primary-btn" href="{% url 'events:event_detail' event.pk %}">View event</a></p>
+</div>
+{% endblock %}
